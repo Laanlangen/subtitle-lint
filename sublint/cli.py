@@ -9,6 +9,9 @@
 
   # 只看某几组规则
   python -m sublint check demo.srt --only time --only text
+
+  # 德语字幕：额外检查引号、小数/千位分隔符、单位空格、破折号、变音符归一化
+  python -m sublint check demo_de.srt --lang de
 """
 from __future__ import annotations
 
@@ -48,7 +51,7 @@ def _cmd_check(a) -> int:
     enabled = a.only if a.only else None
 
     findings = rules_mod.check(cues, limits=limits or None, enabled=enabled,
-                               glossary=glossary, reference=reference)
+                               glossary=glossary, reference=reference, lang=a.lang)
     if a.json:
         with open(a.json, "w", encoding="utf-8") as f:
             json.dump({"cues": len(cues),
@@ -100,6 +103,7 @@ def main(argv=None) -> int:
     c.add_argument("file")
     c.add_argument("--format", default="auto", choices=["auto", "srt", "vtt", "txt"])
     c.add_argument("--glossary")
+    c.add_argument("--lang", help="启用语种专属规则，如 de（德语排版惯例）")
     c.add_argument("--reference", help="参考译文/参考转写，一行一条")
     c.add_argument("--only", action="append", help="只启用某组规则：time/text/consis/align")
     c.add_argument("--max-lines", type=int)

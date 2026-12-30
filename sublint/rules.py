@@ -1,10 +1,11 @@
 """规则层：每条 finding 都要能指到「第几条、哪个时间码、哪条规则、原文是什么、怎么改」。
 
-规则分四组：
+规则分五组：
   time.*   时间轴（重叠 / 乱序 / 时长 / 间隔 / 帧对齐）
   text.*   文本规范（行长 / 行数 / 阅读速度 / 标点 / 空格 / 不可见字符 / 标签）
   consis.* 一致性（数字与占位符不变量、术语表、重复行、空白字幕）
   align.*  双语对齐（仅当给了参考译文时启用）
+  de.*     德语排版惯例（引号 / 小数与千位 / 单位空格 / 破折号 / 变音符归一化）
 
 阈值全部可配；关掉某条规则只要把它从 enabled 里去掉。
 """
@@ -234,7 +235,8 @@ def _align_rules(cues: Sequence[Cue], ref: Sequence[str]) -> List[Finding]:
 def check(cues: Sequence[Cue], limits: Optional[Dict] = None,
           enabled: Optional[Iterable[str]] = None,
           glossary: Optional[Dict] = None,
-          reference: Optional[Sequence[str]] = None) -> List[Finding]:
+          reference: Optional[Sequence[str]] = None,
+          lang: Optional[str] = None) -> List[Finding]:
     lim = dict(DEFAULT_LIMITS)
     if limits:
         lim.update(limits)
@@ -252,6 +254,9 @@ def check(cues: Sequence[Cue], limits: Optional[Dict] = None,
         findings += _consis_rules(cues, lim, glossary)
     if reference is not None and on("align"):
         findings += _align_rules(cues, reference)
+    if (lang or "").lower() in ("de", "de-de", "de-at", "de-ch") and on("de"):
+        from .de import _de_rules
+        findings += _de_rules(cues)
     findings.sort(key=lambda f: (SEVERITY_ORDER.get(f.severity, 9), f.cue, f.rule))
     return findings
 

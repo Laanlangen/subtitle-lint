@@ -33,15 +33,19 @@ $ python -m sublint check examples/demo.srt --glossary examples/glossary.csv --r
 | `text.*` | line too long (CJK counted as width 2), too many lines, reading speed (CPS, separate CJK limit), edge spaces, consecutive spaces, invisible / non-breaking characters, trailing punctuation, residual style tags |
 | `consis.*` | empty cue, duplicated cue, terminology consistency, forbidden renderings |
 | `align.*` | number invariant, placeholder invariant, omission, cue-count mismatch against a reference |
+| `de.*` | German typesetting, opt-in via `--lang de`: quote style („…“ / »…«), unbalanced quotes, decimal comma vs. point, thousand separator, number–unit spacing, percent spacing, Gedankenstrich, umlaut NFC normalization |
+
+**German mode** exists because German subtitle work fails on typesetting conventions rather than vocabulary: the same sentence comes out with different quotes, decimal separators, dashes and spacing depending on the input method and locale — exactly what the "format compliance" column of an annotation rubric deducts for. The `de.*` rules cover verifiable conventions (DIN 5008 and common subtitling practice); they deliberately make no vocabulary or grammar judgements, which would need a dictionary and corpus rather than a rule engine pretending it can.
 
 **Quick start**
 
 ```bash
 git clone https://github.com/Laanlangen/subtitle-lint.git
 cd subtitle-lint
-python -m unittest discover -s tests -v          # 98 tests, no third-party packages
+python -m unittest discover -s tests -v          # 144 tests, no third-party packages
 python -m sublint check examples/demo.srt --glossary examples/glossary.csv --reference examples/reference.txt
 python -m sublint build examples/segments.txt -o out.srt --frame 40 --max-width 42
+python -m sublint check examples/demo_de.srt --lang de      # German typesetting rules
 ```
 
 Requirements: Python 3.9+, standard library only. License: Apache-2.0.
@@ -68,7 +72,7 @@ Requirements: Python 3.9+, standard library only. License: Apache-2.0.
 
 ## 规则一览
 
-共 **24 条规则、4 组**。阈值全部可配，规则组可用 `--only` 只开一部分。
+共 **32 条规则、5 组**（通用 24 条 + 德语 8 条）。阈值全部可配，规则组可用 `--only` 只开一部分；德语组需用 `--lang de` 显式开启。
 
 | 规则组 | 规则 | 级别 |
 |---|---|---|
@@ -92,6 +96,14 @@ Requirements: Python 3.9+, standard library only. License: Apache-2.0.
 | align | `align.placeholder` 占位符与参考不一致 | error |
 | align | `align.omission` 参考有内容而本条为空 | error |
 | align | `align.count_mismatch` 条数不一致 | error |
+| de | `de.quote_style` 直引号 / 英语引号对 | error |
+| de | `de.quote_unbalanced` 德语引号不成对 | error |
+| de | `de.unicode_normalization` 变音符为组合字符 | error |
+| de | `de.number_decimal` 小数用了点而非逗号 | warn |
+| de | `de.number_thousand` 千位用了逗号而非点 | warn |
+| de | `de.unit_spacing` 数字与单位缺空格 | warn |
+| de | `de.percent_spacing` 百分号前缺空格 | warn |
+| de | `de.dash_style` 用连字符当破折号 | warn |
 
 阈值全部可配（`--max-chars-per-line`、`--max-lines`、`--min-duration-ms`、`--max-duration-ms`、`--min-gap-ms`、`--max-cps`、`--max-cps-cjk`、`--frame-ms`），规则组可用 `--only time --only text` 只开一部分。
 
@@ -134,7 +146,9 @@ APP,应用,不使用缩写,App|app
 python -m unittest discover -s tests -v
 ```
 
-98 项测试，零第三方依赖，覆盖解析（SRT / VTT / 纯文本 / BOM / CRLF / 畸形时间码）、四组规则、对齐不变量、折行与帧对齐、CLI 退出码与 JSON 输出。
+144 项测试，零第三方依赖，覆盖解析（SRT / VTT / 纯文本 / BOM / CRLF / 畸形时间码）、五组规则、对齐不变量、折行与帧对齐、德语排版、CLI 退出码与 JSON 输出。
+
+德语规则的边界写成了测试：版本号 `2.0.1` 不误报为小数点错误，复合词 `E-Mail-Programm` 不误报为破折号错误，`5mal` / `5min` 这类无法判定是否为单位的写法不报——宁可漏报也不误报。
 
 ## 目录
 
@@ -144,9 +158,10 @@ sublint/
   rules.py     规则层：time / text / consis / align + 报告
   build.py     折行、帧对齐、最小间隔、SRT/VTT 序列化
   glossary.py  术语表与参考译文加载
+  de.py        德语排版规则（引号 / 数字格式 / 空格 / 破折号 / Unicode 归一化）
   cli.py       命令行入口
-tests/         98 项 unittest
-examples/      演示用字幕、术语表、参考译文、转写清单（数据均为虚构）
+tests/         144 项 unittest
+examples/      演示用字幕、术语表、参考译文、转写清单、德语样例（数据均为虚构）
 ```
 
 ## 许可
